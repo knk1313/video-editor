@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@knk1313/plain-ui/tokens.css";
+
+/*
+ * タイムラインは自前で描く部品なので、位置や形だけをここに書く。
+ * 色はすべて plain-ui のトークン（--color-*）から選ぶ。
+ */
+
+.tl-scroll {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tl-range {
+  background: color-mix(in oklab, var(--color-primary) 35%, transparent);
+  border: 1px solid var(--color-primary);
+}
+
+.tl-range-shade {
+  background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  border-inline: 1px solid var(--color-primary);
+}
+
+.tl-clip {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+}
+.tl-clip[data-selected='true'] {
+  outline: 2px solid var(--color-warning-icon);
+  outline-offset: -1px;
+}
+.tl-clip[data-dragging='true'] {
+  opacity: 0.85;
+}
+
+.tl-thumb {
+  background-size: cover;
+  background-position: center;
+  border-right: 1px solid var(--color-background);
+}
+
+.tl-trim:hover,
+.tl-clip[data-selected='true'] .tl-trim {
+  background: color-mix(in oklab, var(--color-warning-icon) 60%, transparent);
+}
+
+.tl-insert {
+  background: var(--color-warning-icon);
+}
+
+.tl-playhead {
+  border-left: 2px solid var(--color-danger-icon);
+}
+.tl-playhead-head {
+  background: var(--color-danger-icon);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+
+/* プレビューの枠：入る大きさの中で、動画の縦横比を保って最大にする */
+.preview-stage {
+  container-type: size;
+}
+.preview-frame {
+  width: min(100cqw, 100cqh * var(--ar));
+}
+
+/* 長押しで掴む前の手応え */
+.tl-clip[data-pressing='true'] {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -1px;
+}
+
+/* 指で操作する画面：端の調整は、選んだクリップだけに太くして出す */
+@media (pointer: coarse) {
+  /* 押せる範囲は広く、見た目は端の細い棒だけにする */
+  .tl-clip .tl-trim {
+    display: none;
+    width: 1.25rem;
+    touch-action: none;
+    background: transparent;
+  }
+  .tl-clip[data-selected='true'] .tl-trim {
+    display: block;
+    background: transparent;
+  }
+  .tl-clip[data-selected='true'] .tl-trim::before {
+    content: '';
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    width: 4px;
+    border-radius: 9999px;
+    background: var(--color-warning-icon);
+  }
+  .tl-trim.left-0::before {
+    left: 3px;
+  }
+  .tl-trim.right-0::before {
+    right: 3px;
+  }
+}
+
+/* 範囲の端のつまみ：見た目は細く、押せる範囲は広く取る */
+.tl-handle::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem -0.75rem;
+}
+@media (pointer: coarse) {
+  .tl-handle::after {
+    inset: -0.5rem -1.25rem;
+  }
+}
