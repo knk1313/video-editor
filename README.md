@@ -15,7 +15,7 @@ npm run dev
 
 表示されたURL（既定は`http://localhost:5173/`）をChromeで開きます。
 
-本番用のファイルを作るときは、`npm run build`を実行します。`dist/`に静的なファイルができ、`npm run preview`で確かめられます。
+本番用のファイルを作るときは、`npm run build`を実行します。`dist/`に静的なファイルができ、`npm run preview`で確かめられます。公開したページは https://knk1313.github.io/video-editor/ です。
 
 ## 使い方
 
@@ -183,3 +183,9 @@ Playwright（ブラウザーを操作するテストの道具）で、MacのChro
 | `e2e/run.mjs` | エンドツーエンドのテスト |
 
 `vite.config.ts`の`base`を`'./'`にしてあり、ファイルどうしを相対パスで読み込みます。そのため、GitHub Pagesのようにサブパスで配信する場所でも、`npm run build`でできた`dist/`の中身を公開するだけで動きます。
+
+### GitHub Pagesでの公開
+
+`main`ブランチにpushすると、`.github/workflows/pages.yml`のワークフローが`npm test`と`npm run build`を実行し、`dist/`をGitHub Pagesに公開します。リポジトリの「Settings」→「Pages」の「Source」は「GitHub Actions」にしておきます。手動で公開し直すときは、「Actions」の画面からワークフローを実行します。
+
+公開したページでも、動画はブラウザーの中だけで処理し、サーバーへは送りません。
