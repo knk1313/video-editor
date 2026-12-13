@@ -74,11 +74,12 @@ export function ExportDialog({ open, source, clips, onClose, onBusyChange }: Pro
 
   useEffect(() => onBusyChange(running), [running, onBusyChange])
 
-  // 閉じたら設定の画面に戻す
-  useEffect(() => {
+  // 閉じたら設定の画面に戻す（描画の中で直す）
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
     if (!open && !running) setState({ kind: 'settings' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }
 
   useEffect(() => () => abortRef.current?.abort(), [])
 

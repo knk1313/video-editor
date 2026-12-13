@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { clipDuration, clipStarts, locate, totalDuration, type Clip } from '../lib/timeline'
 
 /**
@@ -13,10 +13,13 @@ export function usePlayback(clips: Clip[], fps: number) {
   const [activeVid, setActiveVid] = useState(0)
   const activeVidRef = useRef(0)
   const switchingRef = useRef(false)
+  // イベントの処理から最新の値を読むための参照。描画の後に更新する
   const clipsRef = useRef(clips)
-  clipsRef.current = clips
   const playheadRef = useRef(playhead)
-  playheadRef.current = playhead
+  useLayoutEffect(() => {
+    clipsRef.current = clips
+    playheadRef.current = playhead
+  })
   const playClipIdx = useRef(0)
   const activeVideo = () => vidEls.current[activeVidRef.current]
   const standbyVideo = () => vidEls.current[1 - activeVidRef.current]

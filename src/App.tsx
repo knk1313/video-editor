@@ -78,20 +78,20 @@ export default function App() {
   const [muted, setMuted] = useState(false)
   const isWide = useMediaQuery('(min-width: 1024px)')
   const showToast = useToast()
+  const undo = useCallback(() => {
+    setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future], lastKey: null, lastAt: 0 } : h))
+  }, [])
   // 削除の後に「元に戻す」を出す。狭い画面では、下のツールバーを隠してしまうので出さない（再生の行に元に戻すがある）
   const toast = useCallback(
     (message: string) => {
-      if (window.matchMedia('(min-width: 1024px)').matches) showToast(message, { action: { label: '元に戻す', onClick: () => undoRef.current() } })
+      if (window.matchMedia('(min-width: 1024px)').matches) showToast(message, { action: { label: '元に戻す', onClick: undo } })
     },
-    [showToast],
+    [showToast, undo],
   )
-  const undoRef = useRef<() => void>(() => {})
   const finePointer = useMediaQuery('(pointer: fine)')
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const timelineBoxRef = useRef<HTMLDivElement>(null)
-  const clipsRef = useRef(clips)
-  clipsRef.current = clips
   const thumbJob = useRef(0)
 
   const fps = source?.fps ?? 30
@@ -118,10 +118,6 @@ export default function App() {
     })
   }, [])
 
-  const undo = useCallback(() => {
-    setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future], lastKey: null, lastAt: 0 } : h))
-  }, [])
-  undoRef.current = undo
   const redo = useCallback(() => {
     setHist((h) => (h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1), lastKey: null, lastAt: 0 } : h))
   }, [])
@@ -130,18 +126,21 @@ export default function App() {
   // 再生制御
   // ------------------------------------------------------------------
 
-  // 編集でクリップが変わったら、再生を止めて表示位置を合わせ直す
+  // 編集でクリップが変わったら、再生位置、範囲、選択を新しい長さに収める（描画の中で直す）
+  const [prevClips, setPrevClips] = useState(clips)
+  if (clips !== prevClips) {
+    setPrevClips(clips)
+    if (playhead > total) setPlayhead(total)
+    if (range && range.start >= total) setRange(null)
+    else if (range && range.end > total) setRange({ ...range, end: total })
+    if (selectedClipId && !clips.some((c) => c.id === selectedClipId)) setSelectedClipId(null)
+  }
+
+  // 編集でクリップが変わったら、再生を止めて、プレビューの動画を再生位置に合わせ直す
   useEffect(() => {
     if (!source) return
     pause()
-    const tot = totalDuration(clips)
-    setPlayhead((p) => {
-      const t = Math.min(p, tot)
-      syncVideoTo(t, clips)
-      return t
-    })
-    setRange((r) => (r && r.start >= tot ? null : r && r.end > tot ? { ...r, end: tot } : r))
-    if (selectedClipId && !clips.some((c) => c.id === selectedClipId)) setSelectedClipId(null)
+    syncVideoTo(Math.min(playhead, totalDuration(clips)), clips)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clips])
 

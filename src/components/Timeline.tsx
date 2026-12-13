@@ -57,8 +57,11 @@ export function Timeline(props: Props) {
   const touchRef = useRef<{ id: string; index: number; x: number; t: number; pointerId: number; target: Element; timer: number } | null>(null)
   const [pressing, setPressing] = useState<string | null>(null)
   const [view, setView] = useState({ left: 0, width: 1000 })
+  // イベントの処理から最新の props を読むための参照。描画の後に更新する
   const propsRef = useRef(props)
-  propsRef.current = props
+  useLayoutEffect(() => {
+    propsRef.current = props
+  })
 
   const starts = useMemo(() => clipStarts(clips), [clips])
   const total = starts.length ? starts[starts.length - 1] + clipDuration(clips[clips.length - 1]) : 0
