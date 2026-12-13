@@ -44,7 +44,7 @@ interface Props {
 /** 再生の操作の行：時刻、再生のボタン、表示倍率、取り消し */
 export function Transport({ wide, playhead, total, playing, canPlay, canUndo, canRedo, frame, onPlay, onPause, onSeek, onUndo, onRedo, onZoom, onFit, muted, onToggleMute }: Props) {
   return (
-    <section className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-t bg-card px-2 text-card-foreground lg:col-span-2 lg:px-4" aria-label="再生の操作">
+    <section className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-t bg-card px-2 py-1 text-card-foreground lg:col-span-2 lg:px-4" aria-label="再生の操作">
       {/* 狭い画面では、再生位置と全体の長さを2行に分けて幅を抑える */}
       <p className={`text-sm whitespace-nowrap tabular-nums ${wide ? '' : 'flex flex-col leading-tight'}`} aria-label="再生位置">
         <span className="font-semibold">{formatTime(playhead)}</span>
