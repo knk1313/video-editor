@@ -383,7 +383,8 @@ export function Timeline(props: Props) {
                 />
               </div>
             ) : (
-              <span className="pointer-events-none absolute top-1 bg-muted px-1 text-xs whitespace-nowrap text-muted-foreground" style={{ left: view.left + 12 }}>
+              // スクロールしても左端に留める。位置を JavaScript で追うと遅れて揺れるため、sticky で留める
+              <span className="pointer-events-none sticky left-2 ml-2 inline-block bg-muted px-1 pt-1 text-xs whitespace-nowrap text-muted-foreground">
                 ここをドラッグして範囲を選択
               </span>
             )}
