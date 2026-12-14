@@ -434,10 +434,11 @@ export default function App() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background font-sans text-foreground">
-      <header className="flex shrink-0 items-center gap-2 border-b bg-card px-2 py-1 text-card-foreground lg:gap-4 lg:px-4 lg:py-2">
-        <h1 className="flex items-center gap-2 text-lg font-semibold whitespace-nowrap">
+      {/* 動画を開く前と後で高さが変わらないよう、高さを決めておく */}
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-2 text-card-foreground lg:h-14 lg:gap-4 lg:px-4">
+        <h1 className="flex items-center">
           <FilmIcon className="size-5 text-icon" aria-hidden="true" />
-          <span className={source ? 'sr-only lg:not-sr-only' : ''}>動画エディター</span>
+          <span className="sr-only">動画エディター</span>
         </h1>
         {source ? (
           <div className="min-w-0 flex-1" title={source.file.name}>
