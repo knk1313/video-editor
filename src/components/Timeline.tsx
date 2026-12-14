@@ -333,8 +333,6 @@ export function Timeline(props: Props) {
             }}
             title="押すかドラッグして、再生位置を移動"
           >
-            {/* 再生位置の頭。目盛りの文字はこの上に重ねて読めるようにする */}
-            <div className="tl-playhead-head absolute top-0 h-3.5 w-3" style={{ left: x(playhead) - 6 }} />
             {ticks.map(({ t, major }) => (
               <div
                 key={t.toFixed(3)}
@@ -349,6 +347,8 @@ export function Timeline(props: Props) {
               </div>
             ))}
             <div className="absolute inset-y-0 border-l-2 border-dashed border-muted-foreground" style={{ left: x(total) }} title="タイムラインの終わり" />
+            {/* 再生位置の頭。目盛りの文字より後に置き、文字の手前に出す */}
+            <div className="tl-playhead-head absolute top-0 h-3.5 w-3" style={{ left: x(playhead) - 6 }} />
           </div>
 
           {/* 範囲選択のレーン */}
