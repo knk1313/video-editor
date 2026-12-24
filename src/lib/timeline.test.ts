@@ -67,12 +67,53 @@ describe('deleteRange', () => {
   it('先頭から末尾までを消すと空になる', () => {
     expect(deleteRange(createInitialClips(5), { start: 0, end: 5 }, FPS)).toEqual([])
   })
+
+  it.each([24, 25, 30, 60])('1フレームだけの範囲も消す（%i fps）', (fps) => {
+    const clips = deleteRange(createInitialClips(12), { start: 5, end: 5 + 1 / fps }, fps)
+    expect(clips).toHaveLength(2)
+    expect(totalDuration(clips)).toBeCloseTo(12 - 1 / fps, 6)
+  })
+
+  it('範囲の隣にある短いクリップは消さない', () => {
+    let clips = splitAt(createInitialClips(12), 5, 60)
+    clips = trimClip(clips, clips[0].id, 'start', 4.95, 12, 60) // [4.95-5][5-12]
+    expect(spans(deleteRange(clips, { start: 0.05, end: 2.05 }, 60))).toEqual([
+      [4.95, 5],
+      [7, 12],
+    ])
+  })
+
+  it('切った後に残る、最短の長さより短い切れ端は、範囲と一緒に消す', () => {
+    expect(spans(deleteRange(createInitialClips(12), { start: 1 / FPS, end: 4 }, FPS))).toEqual([[4, 12]])
+  })
+
+  it('範囲に入らないクリップは、そのまま残す', () => {
+    const clips = splitAt(createInitialClips(12), 5, FPS)
+    const out = deleteRange(clips, { start: 5, end: 8 }, FPS)
+    expect(out[0]).toBe(clips[0])
+  })
 })
 
 describe('keepRange', () => {
   it('範囲の外を消す', () => {
     const clips = keepRange(createInitialClips(12), { start: 3, end: 7 }, FPS)
     expect(spans(clips)).toEqual([[3, 7]])
+  })
+
+  it.each([24, 25, 30, 60])('1フレームだけの範囲も、消さずに残す（%i fps）', (fps) => {
+    const clips = keepRange(createInitialClips(12), { start: 5, end: 5 + 1 / fps }, fps)
+    expect(clips).toHaveLength(1)
+    expect(clips[0].srcStart).toBeCloseTo(5, 6)
+    expect(totalDuration(clips)).toBeCloseTo(1 / fps, 6)
+  })
+
+  it('複数のクリップにまたがる範囲を残し、隣のクリップの短い切れ端は残さない', () => {
+    const clips = splitRange(createInitialClips(12), { start: 3, end: 7 }, FPS) // [0-3][3-7][7-12]
+    expect(spans(keepRange(clips, { start: 2, end: 5 }, FPS))).toEqual([
+      [2, 3],
+      [3, 5],
+    ])
+    expect(spans(keepRange(clips, { start: 3 - 1 / FPS, end: 7 }, FPS))).toEqual([[3, 7]])
   })
 })
 
