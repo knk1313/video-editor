@@ -81,27 +81,40 @@ export function splitAt(clips: Clip[], t: number, fps: number): Clip[] {
   return [...clips.slice(0, loc.index), a, b, ...clips.slice(loc.index + 1)]
 }
 
-/** 範囲を削除して後ろを詰める */
+/** タイムライン時刻 t を、クリップ c（開始が start）の元動画の時刻に直す。クリップの外ならその端、中ならフレーム境界にする */
+function cutPoint(c: Clip, start: number, t: number, fps: number): number {
+  const srcTime = c.srcStart + (t - start)
+  if (srcTime <= c.srcStart) return c.srcStart
+  if (srcTime >= c.srcEnd) return c.srcEnd
+  return Math.min(Math.max(snapToFrame(srcTime, fps), c.srcStart), c.srcEnd)
+}
+
+/** 浮動小数点の誤差とみなす長さ（秒） */
+const EPS = 1e-6
+
+/** 範囲を削除して後ろを詰める。範囲は1フレームでもよい。切った後に残る MIN_CLIP より短い切れ端は、範囲と一緒に消す */
 export function deleteRange(clips: Clip[], range: Range, fps: number): Clip[] {
-  let next = splitAt(clips, range.start, fps)
-  next = splitAt(next, range.end, fps)
-  const starts = clipStarts(next)
-  const eps = 1e-6
-  return next.filter((c, i) => {
-    const s = starts[i]
-    const e = s + clipDuration(c)
-    // 範囲内に完全に収まるクリップを除去
-    return !(s >= range.start - MIN_CLIP - eps && e <= range.end + MIN_CLIP + eps)
+  const starts = clipStarts(clips)
+  return clips.flatMap((c, i) => {
+    const from = cutPoint(c, starts[i], range.start, fps)
+    const to = cutPoint(c, starts[i], range.end, fps)
+    if (to - from < EPS) return [c] // このクリップは範囲に入っていない
+    const rest: Clip[] = []
+    if (from - c.srcStart >= MIN_CLIP - EPS) rest.push({ ...c, srcEnd: from })
+    if (c.srcEnd - to >= MIN_CLIP - EPS) rest.push({ ...c, id: newClipId(), srcStart: to })
+    return rest
   })
 }
 
-/** 範囲だけを残し、それ以外を削除する */
+/** 範囲だけを残し、それ以外を削除する。範囲そのものが MIN_CLIP より短いときも、範囲は残す */
 export function keepRange(clips: Clip[], range: Range, fps: number): Clip[] {
-  const total = totalDuration(clips)
-  let next = clips
-  if (range.end < total) next = deleteRange(next, { start: range.end, end: total + 1 }, fps)
-  if (range.start > 0) next = deleteRange(next, { start: -1, end: range.start }, fps)
-  return next
+  const starts = clipStarts(clips)
+  const inside = clips
+    .map((c, i) => ({ ...c, srcStart: cutPoint(c, starts[i], range.start, fps), srcEnd: cutPoint(c, starts[i], range.end, fps) }))
+    .filter((c) => clipDuration(c) >= EPS)
+  if (inside.length === 0) return clips
+  const long = inside.filter((c) => clipDuration(c) >= MIN_CLIP - EPS)
+  return long.length > 0 ? long : inside
 }
 
 /** 範囲の両端で分割する（範囲そのものを独立したクリップにする） */
