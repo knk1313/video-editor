@@ -1,6 +1,8 @@
 /** 秒を 00:00.00 形式に */
 export function formatTime(sec: number, withHours = false): string {
   if (!Number.isFinite(sec) || sec < 0) sec = 0
+  // 先に小数2桁へ丸める。分と秒に分けてから丸めると、59.996秒が「00:60.00」になる
+  sec = Math.round(sec * 100) / 100
   const h = Math.floor(sec / 3600)
   const m = Math.floor((sec % 3600) / 60)
   const s = sec % 60
