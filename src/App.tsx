@@ -312,7 +312,8 @@ export default function App() {
   // ------------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!source || exportOpen) return
+      // ダイアログを開いている間は、後ろのタイムラインを動かさず、キーをダイアログのボタンに任せる
+      if (!source || exportOpen || pendingFile) return
       const el = e.target as HTMLElement
       const tag = el?.tagName
       // 文字を入れる欄では、どのショートカットも使わない
@@ -381,7 +382,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [source, exportOpen, playing, play, pause, seek, playhead, fps, total, range, cmdSplit, cmdDeleteRange, cmdDeleteClip, setIn, setOut, undo, redo])
+  }, [source, exportOpen, pendingFile, playing, play, pause, seek, playhead, fps, total, range, cmdSplit, cmdDeleteRange, cmdDeleteClip, setIn, setOut, undo, redo])
 
   // ------------------------------------------------------------------
   // ドラッグ＆ドロップで開く
