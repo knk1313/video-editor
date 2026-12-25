@@ -155,7 +155,7 @@ Playwright（ブラウザーを操作するテストの道具）で、MacのChro
 
 ## 開発する人へ
 
-画面は、[Plain UI](https://www.npmjs.com/package/@knk1313/plain-ui)の部品と、色と書体の決まった値（デザイントークン）で作ります。スタイルにはTailwind CSS v4を使います。Plain UIの決まりは`node_modules/@knk1313/plain-ui/docs/`にあります。
+画面は、[Plain UI](https://www.npmjs.com/package/@knk1313/plain-ui)の部品と、色と書体の決まった値（デザイントークン）で作ります。スタイルにはTailwind CSS v4を使います。Plain UIの決まりは`node_modules/@knk1313/plain-ui/docs/`にあります。Plain UIは、GitHub Actions（`update-plain-ui.yml`）が毎日、`npm run e2e`のほかの検査を通してから最新の版に上げます。
 
 | コマンド | 用途 |
 | --- | --- |

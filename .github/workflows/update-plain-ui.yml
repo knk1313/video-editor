@@ -1,0 +1,58 @@
+name: Update plain-ui
+
+# plain-ui の新しい版が npm に出ていたら、検査を通してから main に入れる。検査が落ちたら、古い版のまま残す
+on:
+  schedule:
+    - cron: "47 18 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-plain-ui
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      # サイトの公開（pages.yml）を動かすため
+      actions: write
+    steps:
+      # 依存パッケージのコードを動かす間は、書き込めるトークンを git に残さない
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      # package.json の指定が latest でも、npm install ではロックファイルの版のままになるので、npm update で上げる
+      - id: update
+        run: |
+          npm update @knk1313/plain-ui
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(node -p "require('./node_modules/@knk1313/plain-ui/package.json').version")" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.update.outputs.changed == 'true'
+        run: npm run lint && npm run lint:ui
+      - if: steps.update.outputs.changed == 'true'
+        run: npm run build && npm test
+      # GITHUB_TOKEN で push しても pages.yml は自動で動かないので、続けて起動する
+      - if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: plain-ui を $VERSION に上げる" -- package.json package-lock.json
+          gh auth setup-git
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main

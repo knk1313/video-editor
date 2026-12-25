@@ -14,7 +14,7 @@
     "e2e": "node e2e/run.mjs"
   },
   "dependencies": {
-    "@knk1313/plain-ui": "^0.5.1",
+    "@knk1313/plain-ui": "latest",
     "mediabunny": "^1.66.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
