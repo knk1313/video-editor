@@ -3,6 +3,7 @@ import {
   clipStarts,
   createInitialClips,
   deleteRange,
+  frameTimes,
   keepRange,
   locate,
   moveClip,
@@ -180,5 +181,19 @@ describe('placement', () => {
 
   it('50%なら中央に小さく描く', () => {
     expect(placement(1000, 500, 0.5, 0, 0)).toEqual({ dx: 250, dy: 125, dw: 500, dh: 250 })
+  })
+})
+
+describe('frameTimes', () => {
+  const clip = (srcStart: number, srcEnd: number): Clip => ({ ...createInitialClips(1)[0], srcStart, srcEnd })
+
+  it('各フレームの中心の時刻を、元の動画の秒で返す', () => {
+    const times = frameTimes(clip(2, 2.1), 3, FPS, 0)
+    expect(times.map((t) => +t.toFixed(4))).toEqual([2.0167, 2.05, 2.0833])
+  })
+
+  it('映像が音声より遅れて始まる動画の先頭では、最初のフレームの時刻にする', () => {
+    const times = frameTimes(clip(0, 0.2), 6, FPS, 0.1)
+    expect(times.map((t) => +t.toFixed(4))).toEqual([0.1, 0.1, 0.1, 0.1167, 0.15, 0.1833])
   })
 })
