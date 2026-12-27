@@ -4,10 +4,12 @@ import {
   AudioBufferSink,
   BlobSource,
   CanvasSink,
+  EncodedPacketSink,
   Input,
   type InputAudioTrack,
   type InputVideoTrack,
 } from 'mediabunny'
+import { estimateFps } from './fps'
 
 export interface SourceInfo {
   file: File
@@ -53,22 +55,11 @@ const CODEC_LABEL: Record<string, string> = {
 }
 export const codecLabel = (c: string | null) => (c ? (CODEC_LABEL[c] ?? c.toUpperCase()) : '不明')
 
-/** フレームレートを 23.976 / 29.97 などの一般的な値に寄せる */
-function normalizeFps(raw: number): number {
-  if (!Number.isFinite(raw) || raw <= 0) return 30
-  const common = [24000 / 1001, 24, 25, 30000 / 1001, 30, 48, 50, 60000 / 1001, 60, 90, 100, 120000 / 1001, 120]
-  // 最も近い一般的な値を選ぶ（2% 以内のときだけ）。
-  // スマートフォンの動画のようにフレームの間隔が揺れる動画は、平均が 29.5 などになるので、近い一般的な値に寄せる
-  let best = raw
-  let bestErr = 0.02
-  for (const c of common) {
-    const err = Math.abs(raw - c) / c
-    if (err < bestErr) {
-      bestErr = err
-      best = c
-    }
-  }
-  return best === raw ? Math.min(120, Math.max(1, Math.round(raw * 100) / 100)) : best
+/** 映像の全フレームの時刻。画像は展開せず、並びの情報だけを読む */
+async function frameTimestamps(track: InputVideoTrack): Promise<number[]> {
+  const times: number[] = []
+  for await (const packet of new EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) times.push(packet.timestamp)
+  return times
 }
 
 export async function loadSource(file: File): Promise<SourceInfo> {
@@ -125,7 +116,7 @@ export async function loadSource(file: File): Promise<SourceInfo> {
       duration,
       width,
       height,
-      fps: normalizeFps(stats.averagePacketRate),
+      fps: estimateFps(await frameTimestamps(videoTrack)),
       videoCodec,
       audioCodec,
       sampleRate: audioTrack ? audioTrack.sampleRate : null,
