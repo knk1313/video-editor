@@ -16,7 +16,7 @@ import {
   type VideoCodec,
 } from 'mediabunny'
 import type { SourceInfo } from './media'
-import { clipDuration, placement, type Clip } from './timeline'
+import { clipDuration, frameTimes, placement, type Clip } from './timeline'
 
 export type QualityPreset = 'best' | 'balanced' | 'small'
 
@@ -231,12 +231,12 @@ export async function exportVideo({ source, clips, settings, fileHandle, signal,
 
   const runVideo = async () => {
     const sink = new CanvasSink(source.videoTrack, { poolSize: 2 })
+    const firstFrame = await source.videoTrack.getFirstTimestamp()
     let outIndex = 0
     for (let ci = 0; ci < clips.length; ci++) {
       const clip = clips[ci]
       const n = framesPerClip[ci]
-      // フレームの中心時刻で取り出すと、境界付近で前のフレームを拾いにくい
-      const times = Array.from({ length: n }, (_, k) => clip.srcStart + (k + 0.5) / fps)
+      const times = frameTimes(clip, n, fps, firstFrame)
       const { dx, dy, dw, dh } = placement(width, height, clip.zoom, clip.panX, clip.panY)
       let lastCanvas: HTMLCanvasElement | OffscreenCanvas | null = null
       for await (const wrapped of sink.canvasesAtTimestamps(times)) {

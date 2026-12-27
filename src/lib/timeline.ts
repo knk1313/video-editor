@@ -158,6 +158,14 @@ export function updateClip(clips: Clip[], id: string, patch: Partial<Clip>): Cli
 }
 
 /**
+ * 書き出しで、クリップ c から取り出すフレームの時刻（元の動画の秒）。フレームの中心の時刻にして、境界で前のフレームを拾わないようにする。
+ * 映像が音声より遅れて始まる動画では、最初のフレーム（firstFrame 秒）より前に絵がない。黒い画面にせず、最初のフレームを出す
+ */
+export function frameTimes(c: Clip, count: number, fps: number, firstFrame: number): number[] {
+  return Array.from({ length: count }, (_, k) => Math.max(c.srcStart + (k + 0.5) / fps, firstFrame))
+}
+
+/**
  * 拡大・位置の設定から、出力フレーム（幅 w, 高さ h）上の描画矩形を求める。
  * プレビュー（CSS）と書き出し（Canvas）で同じ計算を使う。
  */
