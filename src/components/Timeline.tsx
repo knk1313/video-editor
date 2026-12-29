@@ -333,9 +333,12 @@ export function Timeline(props: Props) {
         }}
       >
         <div className="relative pb-2" ref={contentRef} style={{ width: contentWidth(total, pps, view.width) }}>
-          {/* 目盛り（押す・ドラッグで再生位置を移動） */}
+          {/*
+            目盛り（押す・ドラッグで再生位置を移動）
+            見えている範囲より少し先まで描くので、はみ出した分を切る。切らないと、その分だけ横にスクロールできる幅が増え続ける
+          */}
           <div
-            className="relative z-10 h-7 cursor-col-resize touch-none border-b bg-card"
+            className="relative z-10 h-7 overflow-x-clip cursor-col-resize touch-none border-b bg-card"
             onPointerDown={(e) => {
               props.onScrubStart()
               beginDrag(e, { kind: 'scrub' })
