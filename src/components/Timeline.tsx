@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { clipDuration, clipStarts, type Clip, type Range } from '../lib/timeline'
 import { formatTime } from '../lib/format'
 import type { Thumbnail, Waveform } from '../lib/media'
+import { PAD, contentWidth, followPlayhead, scrollAfterZoom } from '../lib/timelineView'
 
-const PAD = 16
 const TRACK_H_DEFAULT = 76
 const WAVE_H = 14
 const SNAP_PX = 7
@@ -65,7 +65,6 @@ export function Timeline(props: Props) {
 
   const starts = useMemo(() => clipStarts(clips), [clips])
   const total = starts.length ? starts[starts.length - 1] + clipDuration(clips[clips.length - 1]) : 0
-  const contentWidth = Math.max(view.width, total * pps + PAD * 2 + 200)
   const x = (t: number) => PAD + t * pps
 
   // ---- 表示範囲の追跡（サムネイルの間引き用） ----
@@ -83,16 +82,35 @@ export function Timeline(props: Props) {
     }
   }, [])
 
-  // ---- 再生中は再生位置が見える位置へ自動スクロール ----
+  // ---- 再生中と、キーやボタンで動かしたときは、再生位置が見える位置へ自動スクロール ----
   useEffect(() => {
     const el = scrollRef.current
-    if (!el || !playing) return
-    const px = x(playhead)
-    if (px < el.scrollLeft || px > el.scrollLeft + el.clientWidth - 40) {
-      el.scrollLeft = px - 40
-    }
+    if (!el || dragRef.current) return // ドラッグしている間は、指やマウスの下から中身を動かさない
+    const left = followPlayhead(x(playhead), { left: el.scrollLeft, width: el.clientWidth }, playing)
+    if (left !== el.scrollLeft) el.scrollLeft = left
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playhead, playing])
+
+  // ---- 表示倍率が変わったら、基準の位置が画面の同じ所に留まるようにスクロールする ----
+  // ホイールとつまむ操作では、その位置（zoomAnchor）を基準にする。ボタンでは、再生位置を基準にする
+  const zoomAnchor = useRef<{ t: number; px: number } | null>(null)
+  const zoomTo = (next: number, anchor: { t: number; px: number }) => {
+    if (next === propsRef.current.pps) return
+    zoomAnchor.current = anchor
+    propsRef.current.onPpsChange(next)
+  }
+  const shownPps = useRef(pps)
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    const from = shownPps.current
+    shownPps.current = pps
+    const anchor = zoomAnchor.current
+    zoomAnchor.current = null
+    if (!el || from === pps) return
+    // 縮めると、ブラウザーが先に scrollLeft を切り詰めるので、変わる前の位置（view）から計算する
+    el.scrollLeft = anchor ? PAD + anchor.t * pps - anchor.px : scrollAfterZoom(playhead, from, pps, view)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pps])
 
   // ---- タッチ：ドラッグ中は横のスクロールを止める。2本指でつまむと表示倍率を変える ----
   useEffect(() => {
@@ -122,12 +140,7 @@ export function Timeline(props: Props) {
         const { dist, mid } = span(e)
         const p = propsRef.current
         const next = Math.min(p.maxPps, Math.max(p.minPps, (pinch.pps * dist) / Math.max(1, pinch.dist)))
-        p.onPpsChange(next)
-        const rect = el.getBoundingClientRect()
-        const anchor = pinch.t
-        requestAnimationFrame(() => {
-          el.scrollLeft = PAD + anchor * next - (mid - rect.left)
-        })
+        zoomTo(next, { t: pinch.t, px: mid - el.getBoundingClientRect().left })
         return
       }
       if (dragRef.current) e.preventDefault()
@@ -165,10 +178,7 @@ export function Timeline(props: Props) {
       const px = e.clientX - rect.left
       const t = (el.scrollLeft + px - PAD) / p.pps
       const next = Math.min(p.maxPps, Math.max(p.minPps, p.pps * Math.exp(-e.deltaY * 0.01)))
-      p.onPpsChange(next)
-      requestAnimationFrame(() => {
-        el.scrollLeft = PAD + t * next - px
-      })
+      zoomTo(next, { t, px })
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -322,7 +332,7 @@ export function Timeline(props: Props) {
           else onPointerUp(e)
         }}
       >
-        <div className="relative pb-2" ref={contentRef} style={{ width: contentWidth }}>
+        <div className="relative pb-2" ref={contentRef} style={{ width: contentWidth(total, pps, view.width) }}>
           {/* 目盛り（押す・ドラッグで再生位置を移動） */}
           <div
             className="relative z-10 h-7 cursor-col-resize touch-none border-b bg-card"
