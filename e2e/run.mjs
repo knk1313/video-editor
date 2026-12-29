@@ -135,6 +135,24 @@ await step('動画を開き、情報とタイムラインを表示する', async
   assert.deepEqual(await clipRanges(page), ['00:00.00〜00:12.00'])
 })
 
+await step('表示倍率のボタンや End キーで、再生位置が画面の外へ消えない。「全体を表示する」で、始まりから見える', async () => {
+  const inView = () => page.evaluate(() => {
+    const box = document.querySelector('.tl-scroll').getBoundingClientRect(), x = document.querySelector('.tl-playhead').getBoundingClientRect().left
+    return x >= box.left && x <= box.right
+  })
+  await page.keyboard.press('Home'); await shift(page, 9)
+  for (let i = 0; i < 3; i++) await page.click('button[aria-label="タイムラインを拡大する"]')
+  await page.waitForTimeout(100)
+  assert.ok(await inView(), '拡大すると、再生位置が見えなくなる')
+  for (const key of ['Home', 'End']) {
+    await page.keyboard.press(key); await page.waitForTimeout(100)
+    assert.ok(await inView(), `${key} キーを押すと、再生位置が見えなくなる`)
+  }
+  await page.click('button[aria-label="タイムラインの全体を表示する"]'); await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => document.querySelector('.tl-scroll').scrollLeft), 0)
+  await page.evaluate(() => document.activeElement.blur())
+})
+
 await step('範囲の削除、分割、ドラッグでの並べ替え、拡大、元に戻す', async () => {
   await page.keyboard.press('Home'); await shift(page, 2); await page.keyboard.press('i'); await shift(page, 2); await page.keyboard.press('o')
   await page.keyboard.press('Delete')

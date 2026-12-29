@@ -177,6 +177,7 @@ Playwright（ブラウザーを操作するテストの道具）で、MacのChro
 | `src/components/Inspector.tsx` | クリップの拡大率と位置のパネル |
 | `src/components/ExportDialog.tsx` | 書き出しの設定と進み具合のダイアログ |
 | `src/lib/timeline.ts` | クリップの分割、削除、並べ替えなどの編集の処理 |
+| `src/lib/timelineView.ts` | タイムラインの幅と、横スクロールの位置の計算 |
 | `src/lib/media.ts` | 動画の読み取りとサムネイルの作成 |
 | `src/lib/exporter.ts` | MP4の書き出し |
 | `src/lib/save.ts` | 書き出した動画の保存の方法を選ぶ（claude.aiのページの中では、ページの保存の機能を使う） |
