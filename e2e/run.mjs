@@ -219,6 +219,11 @@ await step('キーボードでクリップを選んで動かせる', async () =>
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100)
   await page.keyboard.press('Alt+ArrowLeft'); await page.waitForTimeout(100)
   assert.deepEqual((await clipRanges(page)).slice(0, 2), ['00:07.00〜00:12.00', '00:00.00〜00:02.00'])
+  // マウスで選んだクリップも、同じキーで動かせる
+  await page.evaluate(() => document.activeElement.blur())
+  await page.locator('[role=option]').first().click({ position: { x: 40, y: 40 } })
+  await page.keyboard.press('Alt+ArrowRight'); await page.waitForTimeout(100)
+  assert.deepEqual((await clipRanges(page)).slice(0, 2), ['00:00.00〜00:02.00', '00:07.00〜00:12.00'])
 })
 await desk.close()
 
