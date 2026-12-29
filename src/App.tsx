@@ -335,6 +335,12 @@ export default function App() {
         return
       }
       if (mod) return
+      // クリップをマウスで選んだときや、ツールバーを押した後は、フォーカスがクリップにないので、ここで受ける
+      if (e.altKey && selectedClip && (k === 'arrowleft' || k === 'arrowright')) {
+        e.preventDefault()
+        cmdMoveSelected(k === 'arrowleft' ? -1 : 1)
+        return
+      }
       switch (k) {
         case ' ':
           e.preventDefault()
@@ -382,7 +388,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [source, exportOpen, pendingFile, playing, play, pause, seek, playhead, fps, total, range, cmdSplit, cmdDeleteRange, cmdDeleteClip, setIn, setOut, undo, redo])
+  }, [source, exportOpen, pendingFile, playing, play, pause, seek, playhead, fps, total, range, selectedClip, cmdSplit, cmdDeleteRange, cmdDeleteClip, cmdMoveSelected, setIn, setOut, undo, redo])
 
   // ------------------------------------------------------------------
   // ドラッグ＆ドロップで開く
