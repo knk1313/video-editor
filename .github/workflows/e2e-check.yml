@@ -1,0 +1,30 @@
+# PR #8 をマージする前に、macOS の Google Chrome で e2e を1回動かすための一時的なワークフロー。終わったらブランチごと消す
+name: e2e check (temporary)
+on:
+  push:
+    branches: [claude/project-thread-973rst]
+permissions:
+  contents: read
+jobs:
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: main, ref: main }
+          - { name: with-pr-8, ref: '' }
+    name: ${{ matrix.name }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npm run e2e
