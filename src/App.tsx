@@ -28,6 +28,7 @@ import {
   type Clip,
   type Range,
 } from './lib/timeline'
+import { dragKey, emptyHistory, record, type History } from './lib/history'
 import { formatTime } from './lib/format'
 
 interface AppError {
@@ -35,16 +36,6 @@ interface AppError {
   message: string
   hint?: string
 }
-
-interface History {
-  past: Clip[][]
-  present: Clip[]
-  future: Clip[][]
-  lastKey: string | null
-  lastAt: number
-}
-
-const emptyHistory: History = { past: [], present: [], future: [], lastKey: null, lastAt: 0 }
 
 /** 画面の幅の条件に合うか。構成を切り替えるところ（1024px）だけで使う */
 function useMediaQuery(query: string) {
@@ -107,15 +98,7 @@ export default function App() {
   // ------------------------------------------------------------------
   /** key が直前と同じなら1つの操作としてまとめる（スライダーやドラッグ用） */
   const commit = useCallback((fn: (c: Clip[]) => Clip[], key?: string) => {
-    setHist((h) => {
-      const next = fn(h.present)
-      if (next === h.present) return h
-      const now = performance.now()
-      if (key && key === h.lastKey && now - h.lastAt < 1500) {
-        return { ...h, present: next, lastAt: now }
-      }
-      return { past: [...h.past.slice(-99), h.present], present: next, future: [], lastKey: key ?? null, lastAt: now }
-    })
+    setHist((h) => record(h, fn(h.present), performance.now(), key))
   }, [])
 
   const redo = useCallback(() => {
@@ -694,7 +677,7 @@ export default function App() {
               }}
               onSelectClip={selectClip}
               onMoveClip={(from, to) => commit((c) => moveClip(c, from, to))}
-              onTrimClip={(id, edge, srcTime, dragId) => commit((c) => trimClip(c, id, edge, srcTime, source.duration, fps), `trim-${dragId}`)}
+              onTrimClip={(id, edge, srcTime, dragId) => commit((c) => trimClip(c, id, edge, srcTime, source.duration, fps), dragKey(dragId))}
               onPpsChange={setPps}
             />
           </section>
